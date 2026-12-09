@@ -1,0 +1,93 @@
+{
+  "payload": [
+    {
+      "id": 141338181,
+      "name": "Insight Meditation Satsang, with Sean Oakes",
+      "type": "special-event",
+      "description": "<p>A weekly evening of <strong>silent sitting</strong>, a dharma talk, and open discussion.</p><p>All levels welcome.</p><ul><li>Cushions provided</li><li>Arrive 10 minutes early</li></ul>",
+      "startsAt": "2026-12-11T03:00:00Z",
+      "endsAt": "2026-12-11T04:30:00Z",
+      "durationInMinutes": 90,
+      "capacity": 40,
+      "bookingCount": 12,
+      "teacher": {"id": 1, "firstName": "Sean", "lastName": "Oakes", "pictureUrl": null},
+      "isRecurring": true,
+      "isCancelled": false,
+      "isInPerson": true,
+      "isDraft": false,
+      "inPersonLocation": {"id": 10, "name": "Sol"},
+      "onlineStreamUrl": null,
+      "onlineStreamPassword": null,
+      "bannerImageUrl": "https://images.momence.com/h/71603/session-banner/08d4aa01-1990-4728-8cc7-5e307603ab06.jpeg",
+      "tags": [{"id": 1, "name": "Meditation"}]
+    },
+    {
+      "id": 200000001,
+      "name": "Ecstatic Dance Friday",
+      "description": "Live DJ & movement. <br>No experience needed.",
+      "startsAt": "2026-12-13T03:30:00Z",
+      "endsAt": "2026-12-13T06:00:00Z",
+      "capacity": 80,
+      "bookingCount": 80,
+      "teacher": null,
+      "isCancelled": false,
+      "isInPerson": true,
+      "isDraft": false,
+      "inPersonLocation": {"id": 11, "name": "Luna"},
+      "bannerImageUrl": null,
+      "tags": []
+    },
+    {
+      "id": 200000002,
+      "name": "Online Breathwork Circle",
+      "description": "Join from home.",
+      "startsAt": "2026-12-14T17:00:00Z",
+      "endsAt": "2026-12-14T18:00:00Z",
+      "capacity": null,
+      "bookingCount": 3,
+      "teacher": {"id": 2, "firstName": "Ana", "lastName": "Ruiz"},
+      "additionalTeachers": [{"id": 3, "firstName": "Kai", "lastName": "Lee"}],
+      "isCancelled": false,
+      "isInPerson": false,
+      "isDraft": false,
+      "inPersonLocation": null,
+      "zoomLink": "https://zoom.us/j/SECRETZOOMLINK",
+      "zoomMeetingId": "999-SECRET-ID",
+      "zoomMeetingPassword": "SECRETPASSWORD123",
+      "onlineStreamUrl": "https://stream.example/SECRETSTREAM",
+      "onlineStreamPassword": "SECRETSTREAMPW",
+      "bannerImageUrl": null
+    },
+    {
+      "id": 200000003,
+      "name": "Past Event Should Not Appear",
+      "startsAt": "2026-12-01T03:00:00Z",
+      "endsAt": "2026-12-01T04:00:00Z",
+      "isCancelled": false, "isDraft": false, "isInPerson": true
+    },
+    {
+      "id": 200000004,
+      "name": "Draft Event Should Not Appear",
+      "startsAt": "2026-12-20T03:00:00Z",
+      "endsAt": "2026-12-20T04:00:00Z",
+      "isCancelled": false, "isDraft": true, "isInPerson": true
+    },
+    {
+      "id": 200000005,
+      "name": "Cancelled Event Should Not Appear",
+      "startsAt": "2026-12-21T03:00:00Z",
+      "endsAt": "2026-12-21T04:00:00Z",
+      "isCancelled": true, "isDraft": false, "isInPerson": true
+    },
+    {
+      "id": 200000006,
+      "name": "Talk: <script>alert(1)</script> & \"Quotes\"",
+      "description": "<script>bad()</script><p>Escaping test</p>",
+      "startsAt": "2026-12-10T20:00:00Z",
+      "endsAt": "2026-12-10T21:00:00Z",
+      "isCancelled": false, "isDraft": false, "isInPerson": true,
+      "inPersonLocation": {"id": 12, "name": "Tea Lounge"}
+    }
+  ],
+  "pagination": {"page": 0, "pageSize": 200, "totalCount": 7}
+}

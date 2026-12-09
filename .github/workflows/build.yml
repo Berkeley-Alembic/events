@@ -1,0 +1,50 @@
+name: Build and publish events site
+
+on:
+  schedule:
+    # Every day at 12:17 UTC (4:17 AM Pacific standard time, 5:17 AM daylight time)
+    - cron: "17 12 * * *"
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build site from Momence
+        env:
+          MOMENCE_CLIENT_ID: ${{ secrets.MOMENCE_CLIENT_ID }}
+          MOMENCE_CLIENT_SECRET: ${{ secrets.MOMENCE_CLIENT_SECRET }}
+          MOMENCE_USERNAME: ${{ secrets.MOMENCE_USERNAME }}
+          MOMENCE_PASSWORD: ${{ secrets.MOMENCE_PASSWORD }}
+        run: python build.py
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
