@@ -29,10 +29,8 @@ jobs:
 
       - name: Build site from Momence
         env:
-          MOMENCE_CLIENT_ID: ${{ secrets.MOMENCE_CLIENT_ID }}
-          MOMENCE_CLIENT_SECRET: ${{ secrets.MOMENCE_CLIENT_SECRET }}
-          MOMENCE_USERNAME: ${{ secrets.MOMENCE_USERNAME }}
-          MOMENCE_PASSWORD: ${{ secrets.MOMENCE_PASSWORD }}
+          MOMENCE_HOST_ID: ${{ secrets.MOMENCE_HOST_ID }}
+          MOMENCE_TOKEN: ${{ secrets.MOMENCE_TOKEN }}
         run: python build.py
 
       - uses: actions/upload-pages-artifact@v3

@@ -1,0 +1,67 @@
+[
+  {
+    "id": 141338181,
+    "title": "Insight Meditation Satsang, with Sean Oakes",
+    "type": "special-event",
+    "description": "A weekly evening of silent sitting, a dharma talk, and open discussion.\n\nAll levels welcome.",
+    "dateTime": "2026-12-11T03:00:00.000Z",
+    "duration": 90,
+    "capacity": 40,
+    "spotsRemaining": 28,
+    "teacher": "Sean Oakes",
+    "location": "Sol",
+    "isLocationPrivate": false,
+    "online": false,
+    "image1": "https://images.momence.com/h/71603/session-banner/08d4aa01-1990-4728-8cc7-5e307603ab06.jpeg",
+    "image2": "https://images.momence.com/teacher.jpg",
+    "tags": [{"name": "Meditation", "badgeColor": "#5b3f8c"}],
+    "link": "https://momence.com/Berkeley-Alembic/Insight-Meditation-Satsang%2C-with-Sean-Oakes/141338181",
+    "published": true,
+    "isCancelled": false,
+    "isDeleted": false
+  },
+  {
+    "id": 300000001,
+    "title": "Ecstatic Dance",
+    "description": "Live DJ and movement.",
+    "dateTime": "2026-12-12T03:30:00.000Z",
+    "duration": 150,
+    "capacity": 80,
+    "spotsRemaining": 0,
+    "teacher": "",
+    "location": "Luna",
+    "online": false,
+    "image1": null,
+    "tags": "Dance",
+    "published": true,
+    "isCancelled": false,
+    "isDeleted": false
+  },
+  {
+    "id": 300000002,
+    "title": "Unpublished Should Not Appear",
+    "dateTime": "2026-12-15T03:00:00.000Z", "duration": 60,
+    "published": false, "isCancelled": false, "isDeleted": false
+  },
+  {
+    "id": 300000003,
+    "title": "Deleted Should Not Appear",
+    "dateTime": "2026-12-16T03:00:00.000Z", "duration": 60,
+    "published": true, "isCancelled": false, "isDeleted": true
+  },
+  {
+    "id": 300000004,
+    "title": "Far Future Should Not Appear",
+    "dateTime": "2027-06-01T03:00:00.000Z", "duration": 60,
+    "published": true, "isCancelled": false, "isDeleted": false
+  },
+  {
+    "id": 300000005,
+    "title": "Private Location Online Class",
+    "dateTime": "2026-12-17T17:00:00.000Z", "duration": 60,
+    "location": "Secret Address 123",
+    "isLocationPrivate": true,
+    "online": true,
+    "published": true, "isCancelled": false, "isDeleted": false
+  }
+]

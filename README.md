@@ -11,8 +11,9 @@ on Momence; every page links there.
 
 ## How it works
 
-1. `build.py` logs in to the Momence API, fetches sessions for the next 90 days,
-   and drops drafts, cancelled sessions and anything that has already ended.
+1. `build.py` reads the public schedule from Momence's legacy API (host ID +
+   token, no staff login), keeps the next 90 days, and drops unpublished,
+   cancelled and deleted sessions and anything that has already ended.
 2. It writes the site to `_site/`, copying only whitelisted fields. Zoom links,
    stream URLs and meeting passwords that Momence returns are never written out.
 3. `.github/workflows/build.yml` runs the build daily (and on demand) and
@@ -25,10 +26,12 @@ the previous version of the site stays live.
 
 1. **Secrets** (repository Settings → Secrets and variables → Actions →
    New repository secret). Enter them there only, never in code or chat:
-   - `MOMENCE_CLIENT_ID` and `MOMENCE_CLIENT_SECRET`: from Momence →
-     Apps & Integrations → Developer API (public API client)
-   - `MOMENCE_USERNAME` and `MOMENCE_PASSWORD`: the Momence staff login the job
-     uses
+   - `MOMENCE_HOST_ID`: the host ID shown on Momence's Developer API page
+   - `MOMENCE_TOKEN`: the token shown on the same page
+
+   No Momence staff login is needed. (The script also supports Momence's v2
+   API with `MOMENCE_CLIENT_ID`, `MOMENCE_CLIENT_SECRET`, `MOMENCE_USERNAME`
+   and `MOMENCE_PASSWORD`, but that needs a stored staff password.)
 2. **Pages** (Settings → Pages): set Source to **GitHub Actions**. Set Custom
    domain to `events.berkeleyalembic.org`. Once the certificate is issued,
    tick **Enforce HTTPS**.
@@ -39,14 +42,14 @@ DNS (already done): CNAME `events` → `berkeley-alembic.github.io`, plus the
 
 ## Editing
 
-- Address, time zone, how far ahead to list, and the Momence host slug used in
-  ticket links are in `config.json`.
-- Test locally without Momence: `python build.py --sample sample_sessions.json
+- Address, time zone and how far ahead to list are in `config.json`.
+- Test locally without Momence: `python build.py --sample sample_legacy.json
   --now 2026-12-10T00:00:00Z`, then open `_site/index.html`.
 
 ## Notes
 
-- Ticket links are built as
-  `https://momence.com/Berkeley-Alembic/<Event-Name>/<session id>`, matching
-  existing Momence URLs. The Momence API does not return a public link field.
-- Prices aren't shown because the sessions API doesn't return them.
+- Ticket links use the event's `link` from Momence, falling back to
+  `https://momence.com/s/<id>`.
+- The legacy API's field names come from other public projects that use it,
+  not from Momence documentation. If a build fails with "Unexpected Momence
+  response", check the Actions log.

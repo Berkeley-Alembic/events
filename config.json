@@ -3,7 +3,6 @@
   "main_site_url": "https://www.berkeleyalembic.org",
   "org_name": "The Berkeley Alembic",
   "org_description": "The Berkeley Alembic is a non-profit community center in West Berkeley hosting meditation, movement, music, talks, workshops and gatherings.",
-  "momence_host_slug": "Berkeley-Alembic",
   "timezone": "America/Los_Angeles",
   "days_ahead": 90,
   "address": {

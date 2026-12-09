@@ -2,7 +2,7 @@
 """Build a static, agent-readable events site from Momence sessions.
 
 Usage:
-  python build.py                     # fetch live data (needs MOMENCE_* env vars)
+  python build.py                     # fetch live data (needs MOMENCE_HOST_ID + MOMENCE_TOKEN)
   python build.py --sample sample.json  # build from a local JSON list of sessions
 
 Output goes to ./_site. Every run rebuilds from scratch, so past events
@@ -45,7 +45,8 @@ def get_token():
     missing = [k for k in ("MOMENCE_CLIENT_ID", "MOMENCE_CLIENT_SECRET",
                            "MOMENCE_USERNAME", "MOMENCE_PASSWORD") if not env.get(k)]
     if missing:
-        sys.exit(f"Missing environment variables: {', '.join(missing)}")
+        sys.exit("Set MOMENCE_HOST_ID and MOMENCE_TOKEN (legacy API, recommended), "
+                 f"or the v2 credentials. Missing: {', '.join(missing)}")
     basic = base64.b64encode(
         f"{env['MOMENCE_CLIENT_ID']}:{env['MOMENCE_CLIENT_SECRET']}".encode()).decode()
     body = urllib.parse.urlencode({
@@ -65,7 +66,54 @@ def get_token():
     return token
 
 
+LEGACY_API = "https://momence.com/_api/primary/api/v1"
+
+
+def fetch_legacy_events():
+    """Momence legacy plugin API: public schedule only, no staff login."""
+    qs = urllib.parse.urlencode({"hostId": os.environ["MOMENCE_HOST_ID"],
+                                 "token": os.environ["MOMENCE_TOKEN"]})
+    data = _request(f"{LEGACY_API}/Events?{qs}", headers={"Accept": "application/json"})
+    if not isinstance(data, list):
+        sys.exit(f"Unexpected Momence response (expected a list); keys: "
+                 f"{sorted(data) if isinstance(data, dict) else type(data).__name__}")
+    return [normalize_legacy(e) for e in data]
+
+
+def normalize_legacy(e):
+    """Map a legacy-API event onto the field names the rest of this script uses."""
+    capacity, remaining = e.get("capacity"), e.get("spotsRemaining")
+    booked = (capacity - remaining) if isinstance(capacity, int) and isinstance(remaining, int) else None
+    teacher = e.get("teacher")
+    location = None if e.get("isLocationPrivate") else e.get("location")
+    tags = []
+    raw_tags = e.get("tags") or []
+    for t in raw_tags if isinstance(raw_tags, list) else [raw_tags]:
+        name = t.get("name") if isinstance(t, dict) else t
+        if name:
+            tags.append({"name": str(name)})
+    return {
+        "id": e.get("id"),
+        "name": e.get("title"),
+        "description": e.get("description"),
+        "startsAt": e.get("dateTime"),
+        "durationInMinutes": e.get("duration"),
+        "capacity": capacity,
+        "bookingCount": booked,
+        "teacher": {"firstName": teacher} if isinstance(teacher, str) and teacher else None,
+        "isInPerson": not e.get("online", False),
+        "inPersonLocation": {"name": location} if location else None,
+        "bannerImageUrl": e.get("image1"),
+        "isDraft": e.get("published") is False,
+        "isCancelled": bool(e.get("isCancelled") or e.get("isDeleted")),
+        "link": e.get("link"),
+        "tags": tags,
+    }
+
+
 def fetch_sessions(now_utc, days_ahead):
+    if os.environ.get("MOMENCE_HOST_ID") and os.environ.get("MOMENCE_TOKEN"):
+        return fetch_legacy_events()
     token = get_token()
     headers = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
     start_before = now_utc + dt.timedelta(days=days_ahead)
@@ -158,14 +206,16 @@ def clean_session(s, cfg, now_utc):
     starts = parse_time(s["startsAt"])
     ends = parse_time(s["endsAt"]) if s.get("endsAt") else starts + dt.timedelta(
         minutes=s.get("durationInMinutes") or 60)
-    if ends <= now_utc:
+    if ends <= now_utc or starts > now_utc + dt.timedelta(days=cfg["days_ahead"]):
         return None
 
     tz = ZoneInfo(cfg["timezone"])
     name = s["name"].strip()
-    momence_slug = urllib.parse.quote(name.replace(" ", "-"), safe="-")
-    momence_url = (f"https://momence.com/{cfg['momence_host_slug']}/"
-                   f"{momence_slug}/{s['id']}")
+    link = s.get("link")
+    if isinstance(link, str) and link.startswith("https://"):
+        momence_url = link
+    else:
+        momence_url = f"https://momence.com/s/{s['id']}"
 
     teachers = [teacher_name(s.get("teacher"))]
     teachers += [teacher_name(t) for t in (s.get("additionalTeachers") or [])]
@@ -304,7 +354,7 @@ def render_event(ev, cfg):
     e = html.escape
     rows = [("When", f"{fmt_day(ev['starts'])}, {fmt_time(ev['starts'])}–{fmt_time(ev['ends'])} (Pacific)")]
     if ev["in_person"]:
-        where = cfg["org_name"] + (f", {ev['room']} room" if ev["room"] else "")
+        where = cfg["org_name"] + (f", {ev['room']}" if ev["room"] else "")
         where += f" · {cfg['address']['streetAddress']}, {cfg['address']['addressLocality']}"
     else:
         where = "Online (link sent after registration)"
@@ -455,6 +505,7 @@ def main():
     if args.sample:
         raw = json.loads(Path(args.sample).read_text(encoding="utf-8"))
         raw = raw.get("payload", raw) if isinstance(raw, dict) else raw
+        raw = [normalize_legacy(e) if "dateTime" in e else e for e in raw]
     else:
         raw = fetch_sessions(now_utc, cfg["days_ahead"])
 
