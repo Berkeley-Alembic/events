@@ -238,7 +238,9 @@ def clean_session(s, cfg, now_utc):
     booked = s.get("bookingCount")
     sold_out = bool(capacity) and booked is not None and booked >= capacity
 
-    room = (s.get("inPersonLocation") or {}).get("name")
+    room = ((s.get("inPersonLocation") or {}).get("name") or "").strip() or None
+    if room and room.lower() in {x.lower() for x in cfg.get("non_room_locations", [])}:
+        room = None
     tags = [t.get("name") for t in (s.get("tags") or []) if isinstance(t, dict) and t.get("name")]
 
     return {

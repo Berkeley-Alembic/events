@@ -5,6 +5,7 @@
   "org_description": "The Berkeley Alembic is a non-profit community center in West Berkeley hosting meditation, movement, music, talks, workshops and gatherings.",
   "timezone": "America/Los_Angeles",
   "days_ahead": 90,
+  "non_room_locations": ["Berkeley Alembic", "The Berkeley Alembic", "Exclusive"],
   "address": {
     "streetAddress": "2820 7th St",
     "addressLocality": "Berkeley",
