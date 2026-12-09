@@ -34,10 +34,23 @@ API = "https://api.momence.com"
 
 # ---------------------------------------------------------------- Momence API
 
+USER_AGENT = ("Mozilla/5.0 (compatible; BerkeleyAlembicEventsSync/1.0; "
+              "+https://events.berkeleyalembic.org)")
+
+
 def _request(url, data=None, headers=None):
-    req = urllib.request.Request(url, data=data, headers=headers or {})
-    with urllib.request.urlopen(req, timeout=60) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+    hdrs = {"User-Agent": USER_AGENT}
+    hdrs.update(headers or {})
+    req = urllib.request.Request(url, data=data, headers=hdrs)
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as err:
+        # Never print the URL: the legacy API carries the token in the query string.
+        body = err.read(400).decode("utf-8", "replace").replace("\n", " ")
+        host = urllib.parse.urlsplit(url).netloc
+        sys.exit(f"Momence request to {host} failed: HTTP {err.code} {err.reason}. "
+                 f"Response starts: {body!r}")
 
 
 def get_token():
