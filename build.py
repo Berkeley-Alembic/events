@@ -232,7 +232,8 @@ def clean_session(s, cfg, now_utc):
 
     teachers = [teacher_name(s.get("teacher"))]
     teachers += [teacher_name(t) for t in (s.get("additionalTeachers") or [])]
-    teachers = [t for t in dict.fromkeys(teachers) if t]
+    hidden = {x.lower() for x in cfg.get("hidden_teachers", [])}
+    teachers = [t.strip() for t in dict.fromkeys(teachers) if t and t.strip().lower() not in hidden]
 
     capacity = s.get("capacity")
     booked = s.get("bookingCount")
@@ -256,8 +257,30 @@ def clean_session(s, cfg, now_utc):
         "image": s.get("bannerImageUrl") or None,
         "momence_url": momence_url,
         "sold_out": sold_out,
-        "tags": list(dict.fromkeys(t.strip() for t in tags if t and t.strip())),
+        "tags": clean_tags(tags, teachers, cfg),
     }
+
+
+def clean_tags(tags, teachers, cfg):
+    """Keep real categories: drop internal labels and tags that are a teacher's name."""
+    aliases = {k.lower(): v for k, v in cfg.get("tag_aliases", {}).items()}
+    excluded = {slugify(x) for x in cfg.get("excluded_tags", [])}
+    excluded |= {slugify(t) for t in teachers}
+    out = []
+    for t in tags:
+        t = (t or "").strip()
+        t = aliases.get(t.lower(), t)
+        if not t or slugify(t) in excluded:
+            continue
+        if t == t.lower():
+            t = t[:1].upper() + t[1:]
+        out.append(t)
+    return list(dict.fromkeys(out))
+
+
+def is_group(name, cfg):
+    groups = {x.lower() for x in cfg.get("group_teachers", [])}
+    return name.lower() in groups or " & " in name or " and " in name
 
 
 # --------------------------------------------------------------- rendering
@@ -318,7 +341,8 @@ def jsonld_for(ev, cfg):
     if ev["image"]:
         data["image"] = [ev["image"]]
     if ev["teachers"]:
-        data["performer"] = [{"@type": "Person", "name": t} for t in ev["teachers"]]
+        data["performer"] = [{"@type": "PerformingGroup" if is_group(t, cfg) else "Person",
+                              "name": t} for t in ev["teachers"]]
     return json.dumps(data, ensure_ascii=False, indent=2).replace("</", "<\\/")
 
 
@@ -464,7 +488,7 @@ def render_group(kind, name, slug, events, cfg, now_local):
 def render_browse(teachers, tags):
     e = html.escape
     out = []
-    for heading, kind, groups in (("Browse by teacher", "t", teachers),
+    for heading, kind, groups in (("Browse by teacher or group", "t", teachers),
                                   ("Browse by category", "c", tags)):
         if groups:
             links = " · ".join(f'<a href="/{kind}/{e(s)}/">{e(n)}</a> ({len(evs)})'
@@ -502,7 +526,7 @@ def render_llms(events, cfg, now_local, teachers=None, tags=None):
             bits.append("FULL")
         lines.append(f"- [{ev['name']}]({cfg['site_url']}/e/{ev['slug']}/): "
                      + "; ".join(b for b in bits if b))
-    for heading, kind, groups in (("Teachers", "t", teachers or {}),
+    for heading, kind, groups in (("Teachers and groups", "t", teachers or {}),
                                   ("Categories", "c", tags or {})):
         if groups:
             lines += ["", f"## {heading}", ""]

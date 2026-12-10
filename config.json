@@ -6,6 +6,10 @@
   "timezone": "America/Los_Angeles",
   "days_ahead": 90,
   "non_room_locations": ["Berkeley Alembic", "The Berkeley Alembic", "Exclusive"],
+  "hidden_teachers": ["Alembic Hive Mind", "Community Gathering"],
+  "group_teachers": ["Chalice Crew", "Evolving Ground", "Rasa Lila", "Sacred Garden", "Sacred Music Fellowship"],
+  "excluded_tags": ["recurring", "one-time", "Anna Whirling", "Aziz Abbatiello", "Maya Kaufman"],
+  "tag_aliases": {"humanites": "humanities"},
   "address": {
     "streetAddress": "2820 7th St",
     "addressLocality": "Berkeley",
