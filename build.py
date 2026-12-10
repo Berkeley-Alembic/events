@@ -256,7 +256,7 @@ def clean_session(s, cfg, now_utc):
         "image": s.get("bannerImageUrl") or None,
         "momence_url": momence_url,
         "sold_out": sold_out,
-        "tags": tags,
+        "tags": list(dict.fromkeys(t.strip() for t in tags if t and t.strip())),
     }
 
 
@@ -399,13 +399,21 @@ def render_event(ev, cfg):
                 jsonld=jsonld_for(ev, cfg), image=ev["image"])
 
 
-def render_index(events, cfg, now_local):
+def group_events(events, field):
+    """Map slug -> (display name, [events]) for teachers or tags."""
+    groups = {}
+    for ev in events:
+        for name in ev[field]:
+            slug = slugify(name)
+            if slug == "event":
+                continue
+            groups.setdefault(slug, (name, []))[1].append(ev)
+    return dict(sorted(groups.items(), key=lambda kv: kv[1][0].lower()))
+
+
+def render_event_list(events):
     e = html.escape
-    parts = [f"<h1>Upcoming events at {e(cfg['org_name'])}</h1>",
-             f"<p>{e(cfg['org_description'])} Updated {e(fmt_day(now_local))}.</p>"]
-    if not events:
-        parts.append("<p>No upcoming events are listed right now.</p>")
-    current_day = None
+    parts, current_day = [], None
     for ev in events:
         day = fmt_day(ev["starts"])
         if day != current_day:
@@ -422,12 +430,63 @@ def render_index(events, cfg, now_local):
             f'{"" if ev["in_person"] else " · Online"}{extra}{full}</span></li>')
     if current_day is not None:
         parts.append("</ul>")
+    return "\n".join(parts)
+
+
+def itemlist_jsonld(events, cfg):
+    data = {"@context": "https://schema.org", "@type": "ItemList",
+            "itemListElement": [{"@type": "ListItem", "position": i + 1,
+                                 "url": f"{cfg['site_url']}/e/{ev['slug']}/"}
+                                for i, ev in enumerate(events)]}
+    return json.dumps(data, ensure_ascii=False, indent=2).replace("</", "<\\/")
+
+
+def render_group(kind, name, slug, events, cfg, now_local):
+    e = html.escape
+    if kind == "t":
+        h1 = f"Upcoming events with {name} at {cfg['org_name']}"
+        title = f"{name} · upcoming events · {cfg['org_name']}, Berkeley"
+        desc = (f"{name} is leading {len(events)} upcoming event"
+                f"{'s' if len(events) != 1 else ''} at {cfg['org_name']} in Berkeley, CA. "
+                "Dates, times and registration links.")
+    else:
+        h1 = f"Upcoming {name} events at {cfg['org_name']}"
+        title = f"{name} in Berkeley · upcoming events · {cfg['org_name']}"
+        desc = (f"{len(events)} upcoming {name} event{'s' if len(events) != 1 else ''} "
+                f"at {cfg['org_name']} in Berkeley, CA. Dates, times and registration links.")
+    body = (f"<h1>{e(h1)}</h1>\n<p>{e(desc)} Updated {e(fmt_day(now_local))}.</p>\n"
+            + render_event_list(events)
+            + f'\n<p><a href="{e(cfg["site_url"])}/">← All upcoming events</a></p>')
+    return page(title, desc, f"{cfg['site_url']}/{kind}/{slug}/", body, cfg,
+                jsonld=itemlist_jsonld(events, cfg))
+
+
+def render_browse(teachers, tags):
+    e = html.escape
+    out = []
+    for heading, kind, groups in (("Browse by teacher", "t", teachers),
+                                  ("Browse by category", "c", tags)):
+        if groups:
+            links = " · ".join(f'<a href="/{kind}/{e(s)}/">{e(n)}</a> ({len(evs)})'
+                               for s, (n, evs) in groups.items())
+            out.append(f"<h2>{heading}</h2>\n<p>{links}</p>")
+    return "\n".join(out)
+
+
+def render_index(events, cfg, now_local, teachers=None, tags=None):
+    e = html.escape
+    parts = [f"<h1>Upcoming events at {e(cfg['org_name'])}</h1>",
+             f"<p>{e(cfg['org_description'])} Updated {e(fmt_day(now_local))}.</p>"]
+    if not events:
+        parts.append("<p>No upcoming events are listed right now.</p>")
+    parts.append(render_event_list(events))
+    parts.append(render_browse(teachers or {}, tags or {}))
     return page(f"Upcoming events · {cfg['org_name']}, Berkeley",
                 f"Upcoming meditation, movement, music, talks and workshops at {cfg['org_name']} in Berkeley, CA.",
                 f"{cfg['site_url']}/", "\n".join(parts), cfg)
 
 
-def render_llms(events, cfg, now_local):
+def render_llms(events, cfg, now_local, teachers=None, tags=None):
     lines = [f"# {cfg['org_name']} — upcoming events", "",
              f"> {cfg['org_description']} Address: {cfg['address']['streetAddress']}, "
              f"{cfg['address']['addressLocality']}, {cfg['address']['addressRegion']} "
@@ -443,6 +502,12 @@ def render_llms(events, cfg, now_local):
             bits.append("FULL")
         lines.append(f"- [{ev['name']}]({cfg['site_url']}/e/{ev['slug']}/): "
                      + "; ".join(b for b in bits if b))
+    for heading, kind, groups in (("Teachers", "t", teachers or {}),
+                                  ("Categories", "c", tags or {})):
+        if groups:
+            lines += ["", f"## {heading}", ""]
+            lines += [f"- [{n}]({cfg['site_url']}/{kind}/{s}/): {len(evs)} upcoming"
+                      for s, (n, evs) in groups.items()]
     return "\n".join(lines) + "\n"
 
 
@@ -457,6 +522,7 @@ def events_json(events, cfg, now_utc):
             "room": ev["room"] if ev["in_person"] else None,
             "online": not ev["in_person"],
             "teachers": ev["teachers"],
+            "categories": ev["tags"],
             "description": "\n\n".join(ev["paragraphs"]),
             "image": ev["image"],
             "page": f"{cfg['site_url']}/e/{ev['slug']}/",
@@ -482,13 +548,29 @@ def build(raw_sessions, cfg, now_utc):
         d.mkdir(parents=True, exist_ok=True)
         (d / "index.html").write_text(render_event(ev, cfg), encoding="utf-8")
 
-    (OUT / "index.html").write_text(render_index(events, cfg, now_local), encoding="utf-8")
-    (OUT / "llms.txt").write_text(render_llms(events, cfg, now_local), encoding="utf-8")
+    # Teacher and category pages exist only while they have upcoming events;
+    # the whole site is rebuilt from scratch each run, so stale ones vanish.
+    teachers = group_events(events, "teachers")
+    tags = group_events(events, "tags")
+    group_urls = []
+    for kind, groups in (("t", teachers), ("c", tags)):
+        for slug, (name, evs) in groups.items():
+            d = OUT / kind / slug
+            d.mkdir(parents=True, exist_ok=True)
+            (d / "index.html").write_text(
+                render_group(kind, name, slug, evs, cfg, now_local), encoding="utf-8")
+            group_urls.append(f"{cfg['site_url']}/{kind}/{slug}/")
+
+    (OUT / "index.html").write_text(render_index(events, cfg, now_local, teachers, tags),
+                                    encoding="utf-8")
+    (OUT / "llms.txt").write_text(render_llms(events, cfg, now_local, teachers, tags),
+                                  encoding="utf-8")
     (OUT / "events.json").write_text(events_json(events, cfg, now_utc), encoding="utf-8")
     (OUT / "robots.txt").write_text(
         f"User-agent: *\nAllow: /\nSitemap: {cfg['site_url']}/sitemap.xml\n", encoding="utf-8")
     today = now_local.date().isoformat()
-    urls = [f"{cfg['site_url']}/"] + [f"{cfg['site_url']}/e/{ev['slug']}/" for ev in events]
+    urls = ([f"{cfg['site_url']}/"] + group_urls
+            + [f"{cfg['site_url']}/e/{ev['slug']}/" for ev in events])
     (OUT / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
